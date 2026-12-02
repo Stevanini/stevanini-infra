@@ -330,3 +330,9 @@ html, body { height: auto !important; min-height: 100%; align-items: flex-start 
 #kc-form-wrapper.email-open #kc-social-providers { display: none; }
 .back-link { text-align: left; font-size: 15px; margin-bottom: 22px; }
 .back-link a { color: var(--yellow); text-decoration: none; font-weight: 700; }
+
+/* Olhinho de senha (js/password-toggle-1.js) */
+.pw-wrap { position: relative; }
+.pw-wrap input { padding-right: 52px !important; }
+.pw-toggle { position: absolute; top: 0; right: 0; height: var(--h); width: 52px; display: flex; align-items: center; justify-content: center; background: transparent !important; border: 0 !important; color: #8A8F9C !important; cursor: pointer; padding: 0 !important; }
+.pw-toggle:hover, .pw-toggle:focus-visible { color: var(--yellow) !important; }
