@@ -58,16 +58,11 @@ html, body {
 
 /* Header & Logo */
 .login-pf-page .card-pf::before {
-  content: "Marketplace";
+  content: "";
   display: block;
-  padding-top: 92px;
+  height: 96px;
   margin-bottom: 26px;
-  background: url(../img/logo-4.svg) top center/76px 76px no-repeat;
-  text-align: center;
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.3px;
-  color: var(--ink);
+  background: url(../img/logo-5.svg) center/96px 96px no-repeat;
 }
 
 /* Social Buttons (Google) */

@@ -1,0 +1,11 @@
+/* 1º spinner (HTML do index.ftl): usa .pf-c-spinner (PF4), que o CSS do console (PF5) não estiliza */
+.keycloak__loading-container{position:relative}
+.keycloak__loading-container .pf-c-spinner{display:block;width:56px;height:56px;box-sizing:border-box;border:5px solid #f8b62d33;border-top-color:#f69702;border-radius:50%;animation:s-spin .8s linear infinite}
+.keycloak__loading-container .pf-c-spinner>*{display:none}
+/* texto fora do fluxo: o anel fica no centro exato da tela, no mesmo lugar do 2º spinner */
+.keycloak__loading-container>div{position:absolute;top:calc(50% + 28px)}
+/* 2º spinner: o React (KeycloakProvider) põe um <Spinner/> solto no #app enquanto checa o login */
+#app>.pf-v5-c-spinner{position:fixed;inset:0;margin:auto;width:56px;height:56px;box-sizing:border-box;border:5px solid #f8b62d33;border-top-color:#f69702;border-radius:50%;animation:s-spin .8s linear infinite}
+#app>.pf-v5-c-spinner>*{display:none}
+@keyframes s-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.keycloak__loading-container .pf-c-spinner,#app>.pf-v5-c-spinner{animation-duration:2.4s}}
