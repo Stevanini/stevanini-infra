@@ -271,3 +271,35 @@ A partir do Postgres 18, o volume é montado em `/var/lib/postgresql` (e não `/
 | `port is already allocated`               | Porta em uso; reexecute com `--db-port=`, `--valkey-port=` ou `--s3-port=` |
 | Postgres reinicia com erro de permissão   | Rode o script de novo (ele corrige o dono de `data/postgres`)         |
 | App não alcança `infra_postgres`          | O container do app precisa estar na rede `shared_net`                 |
+
+## Mailserver (SMTP)
+
+[docker-mailserver](https://docker-mailserver.github.io/docker-mailserver/latest/examples/tutorials/basic-installation/) só para **envio autenticado** (portas 25, 465 e 587): IMAP, POP3, ClamAV, SpamAssassin, Rspamd, Amavis, Fail2ban e Postgrey estão desligados. Está só no `docker-compose.infra.yml` (o `install-infra.sh` não o sobe). Dados e contas em `./data/mailserver`.
+
+1. DNS (Cloudflare, **sem proxy**/nuvem cinza) e reverso no painel da VPS:
+
+| Tipo | Nome | Valor |
+|------|------|-------|
+| A    | `mail` | IP da VPS |
+| MX   | `@` | `mail.<domínio>` (prioridade 10) |
+| TXT  | `@` | `v=spf1 mx -all` |
+| TXT  | `_dmarc` | `v=DMARC1; p=quarantine; rua=mailto:postmaster@<domínio>` |
+| TXT  | `mail._domainkey` | conteúdo de `data/mailserver/config/opendkim/keys/<domínio>/mail.txt` (passo 3) |
+| PTR  | IP da VPS | `mail.<domínio>` |
+
+2. Certificado (certbot do host, plugin nginx) e `.env` com `MAIL_HOSTNAME=mail.<domínio>`:
+
+```bash
+certbot certonly --nginx -d mail.<domínio>
+docker compose --env-file .env -f docker-compose.infra.yml up -d mailserver
+```
+
+3. Em até 2 minutos crie a primeira conta (sem conta o container desliga) e a chave DKIM:
+
+```bash
+docker exec infra_mailserver setup email add noreply@<domínio> 'SENHA'
+docker exec infra_mailserver setup config dkim
+docker compose --env-file .env -f docker-compose.infra.yml restart mailserver
+```
+
+Apps enviam por `mail.<domínio>:587` (STARTTLS) ou `:465` (TLS) com usuário e senha da conta; só podem usar o próprio endereço como remetente (`SPOOF_PROTECTION`). O certbot renova o certificado; depois da renovação reinicie o `infra_mailserver`.

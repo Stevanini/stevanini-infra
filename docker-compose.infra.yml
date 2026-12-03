@@ -221,6 +221,53 @@ services:
     networks:
       - shared_net
 
+  # SMTP (docker-mailserver) só para envio autenticado: IMAP/POP3, antivírus e antispam desligados. Setup e DNS no README, seção Mailserver.
+  mailserver:
+    mem_limit: 384m
+    memswap_limit: 384m
+    cpus: 0.5
+    pids_limit: 256
+    oom_score_adj: 300
+    image: ghcr.io/docker-mailserver/docker-mailserver:${DMS_VERSION:-latest}
+    container_name: infra_mailserver
+    hostname: ${MAIL_HOSTNAME:-mail.localhost}
+    restart: unless-stopped
+    stop_grace_period: 1m
+    environment:
+      # letsencrypt lê /etc/letsencrypt/live/${MAIL_HOSTNAME} (certbot do host).
+      SSL_TYPE: ${MAIL_SSL_TYPE:-letsencrypt}
+      ENABLE_IMAP: "0"
+      ENABLE_POP3: "0"
+      ENABLE_CLAMAV: "0"
+      ENABLE_SPAMASSASSIN: "0"
+      ENABLE_RSPAMD: "0"
+      ENABLE_AMAVIS: "0"
+      ENABLE_FAIL2BAN: "0"
+      ENABLE_POSTGREY: "0"
+      ENABLE_OPENDKIM: "1"
+      # Só usuários autenticados enviam, e só como o próprio endereço.
+      PERMIT_DOCKER: none
+      SPOOF_PROTECTION: "1"
+      ONE_DIR: "1"
+      LOG_LEVEL: warn
+    ports:
+      - "25:25"
+      - "465:465"
+      - "587:587"
+    volumes:
+      - ./data/mailserver/mail-data:/var/mail
+      - ./data/mailserver/mail-state:/var/mail-state
+      - ./data/mailserver/mail-logs:/var/log/mail
+      - ./data/mailserver/config:/tmp/docker-mailserver
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /etc/localtime:/etc/localtime:ro
+    networks:
+      - shared_net
+    healthcheck:
+      test: "ss --listening --ipv4 --tcp | grep --silent ':smtp' || exit 1"
+      timeout: 3s
+      retries: 0
+
   zitadel-api:
     mem_limit: 768m
     memswap_limit: 768m
