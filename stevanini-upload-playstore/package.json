@@ -1,0 +1,11 @@
+{
+  "name": "stevanini-upload-playstore",
+  "version": "1.0.0",
+  "description": "Build local (Gradle) e upload para a Google Play de qualquer app Expo/React Native, sem EAS.",
+  "private": true,
+  "type": "module",
+  "bin": { "stevanini-upload-playstore": "./cli.mjs" },
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test" },
+  "dependencies": { "googleapis": "^171.4.0" }
+}

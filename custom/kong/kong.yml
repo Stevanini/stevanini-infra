@@ -59,6 +59,23 @@ services:
     routes:
       - name: marketplace-api-public
         hosts: [gateway.stevanini.com.br, auth.stevanini.com.br]
-        paths: ['~/(me|users|states|logout)(/|$)']
+        paths: ['~/(me|users|states|logout|conta)(/|$)']
         regex_priority: 10
         strip_path: false
+
+  # Arquivos do marketplace (SeaweedFS S3): SÓ o bucket marketplace-files é alcançável por aqui, e o S3 exige
+  # assinatura (URLs assinadas pelo backend, 10-15 min); sem ela, 403. preserve_host: a assinatura inclui o Host.
+  - name: marketplace-files
+    url: http://infra_seaweedfs:8333
+    routes:
+      - name: marketplace-files-public
+        hosts: [gateway.stevanini.com.br, auth.stevanini.com.br]
+        paths: ['~/marketplace-files(/|$)']
+        regex_priority: 10
+        strip_path: false
+        preserve_host: true
+      - name: marketplace-files
+        paths: ['~/marketplace-files(/|$)']
+        regex_priority: 10
+        strip_path: false
+        preserve_host: true

@@ -277,6 +277,11 @@ done
 ensure_keycloak_database
 ensure_infra_container_up keycloak "${INFRA_PREFIX}_keycloak"
 
+# Tema stevanini nos realms (idempotente; espera o Keycloak aceitar login). Não derruba a instalação se falhar.
+log "Aplicando o tema stevanini no Keycloak"
+docker exec -i "${INFRA_PREFIX}_keycloak" bash -s < "$(dirname "$0")/../custom/keycloak/apply-realm-themes.sh" \
+  || echo "Aviso: não apliquei o tema. Rode: docker exec -i ${INFRA_PREFIX}_keycloak bash -s < custom/keycloak/apply-realm-themes.sh" >&2
+
 cat <<EOF
 
 ✔ Infra pronta (${INFRA_PREFIX}_postgres, ${INFRA_PREFIX}_valkey, ${INFRA_PREFIX}_seaweedfs, ${INFRA_PREFIX}_keycloak).

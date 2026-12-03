@@ -41,7 +41,8 @@ if [ -n "$ID" ]; then $K update "clients/$ID" -r $R "${CLIENT_SETTINGS[@]}"; els
 # Data de nascimento obrigatória no cadastro (User Profile do Keycloak 26) + mapper p/ o token do app.
 if ! $K get users/profile -r $R | grep -q '"name" : "birthdate"'; then
   $K get users/profile -r $R > /tmp/up.json
-  sed -i '0,/"attributes" : \[/s//"attributes" : [ {"name":"birthdate","displayName":"${birthdate}","required":{"roles":["user"]},"permissions":{"view":["admin","user"],"edit":["admin","user"]},"annotations":{"inputType":"html5-date"}},/' /tmp/up.json
+  # Vai para o FIM do array (a ordem do User Profile é a ordem da tela: a data de nascimento fica por último).
+  sed -i '0,/^  } \],$/s//  }, {"name":"birthdate","displayName":"${birthdate}","required":{"roles":["user"]},"permissions":{"view":["admin","user"],"edit":["admin","user"]},"annotations":{"inputType":"html5-date"}} ],/' /tmp/up.json
   $K update users/profile -r $R -f /tmp/up.json
 fi
 ID=$($K get clients -r $R -q clientId=$CLIENT --fields id --format csv --noquotes | head -1)

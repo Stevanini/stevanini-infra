@@ -26,7 +26,8 @@ No servidor os arquivos ficam em `~/workspace/<app>/stevanini/` (Keycloak: `~/in
 - **Medidas do card (alvo):** 416px de largura, raio 24px, campos 42px com raio 10px, rótulo 14px/500, texto do campo 14px/400, botão 15,744px/600; cores `#211f1a` (fundo), `#2b2923` (card), `#4a4639` (borda do campo), degradê `#f8b62d → #f69702`.
 - **Título/pássaro:** o título é texto real em Google Sans (SVG como imagem não carrega fonte externa); o pássaro é `stevanini-favicon.svg`.
 - **Keycloak:** realm `master` com `loginTheme`/`adminTheme=stevanini`, `displayName="Stevanini Auth"`, idioma pt-BR (rótulo "E-mail" vem de `messages/messages_pt_BR.properties`).
-- `docker-compose.infra.yml` (raiz do repo) já monta o tema do Keycloak em `./custom/keycloak/themes/stevanini`; o instalador `install-infra.sh` ainda NÃO instala o tema — rode `./deploy.sh keycloak` depois dele.
+- `docker-compose.infra.yml` (raiz do repo) monta o tema do Keycloak em `./custom/keycloak/themes/stevanini`, e o `install-infra.sh` chama `custom/keycloak/apply-realm-themes.sh` ao final: realm `master` com login/admin/account = `stevanini`, nome "Stevanini Auth", pt-BR; realm `marketplace` (se existir) com account = `stevanini`. Idempotente; para reaplicar à mão: `docker exec -i infra_keycloak bash -s < custom/keycloak/apply-realm-themes.sh` (sem admin bootstrap, passe `-e KC_ADMIN_USER=... -e KC_ADMIN_PASSWORD=...`). Em servidor remoto, `./deploy.sh keycloak` continua valendo para publicar os arquivos do tema.
+- Rodou o `setup-realm-marketplace.sh` num Keycloak **local**? Ele grava `frontendUrl=https://gateway.stevanini.com.br` no realm `marketplace`; para o painel/app locais, ajuste para `http://localhost:4444` (senão a descoberta OIDC devolve o issuer de produção).
 
 ## Keycloak: tema da tela de conta (account)
 O tema `stevanini` tem `login`, `admin` e `account`. O realm só usa o `account` se o campo estiver preenchido

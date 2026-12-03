@@ -179,6 +179,48 @@ services:
     networks:
       - shared_net
 
+  # Servidor self-hosted de Expo Updates (OTA do `expo-updates`), projeto de terceiros (MercureTechnologies). O app chama ${XPREM_BASE_URL}/manifest; painel em /dashboard.
+  # Banco no postgres compartilhado e assets em ./data/xprem. Antes do primeiro start crie o banco (README, seção xprem).
+  # XPREM_DB_KEYS_MASTER_KEY_B64 cifra no banco as chaves de assinatura dos updates: perdê-la invalida o certificado embutido nos apps.
+  xprem:
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 0.5
+    pids_limit: 128
+    oom_score_adj: 300
+    image: ghcr.io/mercuretechnologies/xprem:${XPREM_VERSION:-v3.2.5}
+    container_name: infra_xprem
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: "3000"
+      BIND_TO_ADDRESS: 0.0.0.0
+      # URL pública com esquema, sem barra final; o nginx/Cloudflare do host aponta para a porta publicada abaixo.
+      BASE_URL: ${XPREM_BASE_URL:-http://localhost:3005}
+      SERVE_FROM_SUB_PATH: "false"
+      STORAGE_MODE: local
+      LOCAL_BUCKET_BASE_PATH: /app/updates
+      JWT_SECRET: ${XPREM_JWT_SECRET:?defina XPREM_JWT_SECRET no .env (openssl rand -hex 32)}
+      DB_URL: postgres://${XPREM_DB_USER:-xprem}:${XPREM_DB_PASSWORD:?defina XPREM_DB_PASSWORD no .env}@infra_postgres:5432/${XPREM_DB_NAME:-xprem}?sslmode=disable
+      DB_KEYS_MASTER_KEY_B64: ${XPREM_DB_KEYS_MASTER_KEY_B64:?defina XPREM_DB_KEYS_MASTER_KEY_B64 no .env (openssl rand -base64 32)}
+      USE_DASHBOARD: "true"
+      # Só semeiam o primeiro administrador na primeira partida; depois a conta vive no banco.
+      ADMIN_EMAIL: ${XPREM_ADMIN_EMAIL:?defina XPREM_ADMIN_EMAIL no .env}
+      ADMIN_PASSWORD: ${XPREM_ADMIN_PASSWORD:?defina XPREM_ADMIN_PASSWORD no .env}
+      DISABLE_TELEMETRY: "true"
+      DISABLE_DEVICE_TELEMETRY: "true"
+    ports:
+      # Só localhost: quem publica é o nginx/Cloudflare do host.
+      - "127.0.0.1:${XPREM_PORT:-3005}:3000"
+    volumes:
+      - ./data/xprem:/app/updates
+    networks:
+      - shared_net
+
   zitadel-api:
     mem_limit: 768m
     memswap_limit: 768m

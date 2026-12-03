@@ -22,6 +22,7 @@ Ao final, Postgres, Valkey e SeaweedFS estão no ar e as credenciais admin ficam
 | SeaweedFS | `infra_seaweedfs` (S3)           | 8333         | `chrislusf/seaweedfs:latest`|
 | Keycloak  | `infra_keycloak`                 | 8080         | `quay.io/keycloak/keycloak:26.0` (usa o `infra_postgres`, banco `keycloak`) |
 | GlitchTip | `infra_glitchtip`                | 8010         | `glitchtip/glitchtip` (all-in-one; usa `infra_postgres`, banco `glitchtip`, e `infra_valkey` db 1) |
+| xprem     | `infra_xprem`                    | 3005 (só localhost) | `ghcr.io/mercuretechnologies/xprem` (servidor de Expo Updates/OTA; usa `infra_postgres`, banco `xprem`) |
 | Kong      | `infra_kong`                     | 8000 (proxy), 8001 (admin, só localhost) | `kong:3.8` (DB-less, rotas em `custom/kong/kong.yml`) |
 
 Todos entram na rede Docker externa `shared_net` (criada pelo script se não existir). Apps de outros stacks acessam os serviços pelo nome do container, ex.: `infra_postgres:5432`.
@@ -158,6 +159,35 @@ SQL
 2. `docker compose -f docker-compose.infra.yml up -d glitchtip` (as migrations rodam na partida) e abra `http://IP:8010`.
 3. Cadastre o primeiro usuário (depois o cadastro fecha), crie a organização e os projetos `backend` e `app`; o DSN de cada um vai em `SENTRY_DSN` (backends) e `EXPO_PUBLIC_SENTRY_DSN` (app). O DSN usa o host de `GLITCHTIP_DOMAIN`: o celular precisa alcançá-lo.
 4. E-mail sai só no log (`EMAIL_URL=consolemail://`); para receber alertas defina `GLITCHTIP_EMAIL_URL=smtp://…`.
+
+## xprem (Expo Updates / OTA)
+
+Servidor self-hosted das atualizações OTA do `expo-updates`, projeto de terceiros (MercureTechnologies) com a imagem fixada em `XPREM_VERSION`. Está só no `docker-compose.infra.yml` (o `install-infra.sh` não o sobe). Variáveis `XPREM_*` no `.env` (ver `.env.example`). O app chama `XPREM_BASE_URL` + `/manifest` e o painel fica em `/dashboard`. A porta `3005` só escuta em localhost: o nginx/Cloudflare do host publica o domínio.
+
+> **Guarde `XPREM_DB_KEYS_MASTER_KEY_B64` junto com o `.env` e não a troque.** Ela cifra no banco as chaves que assinam os updates; sem ela o certificado embutido nos apps deixa de valer e é preciso um build novo. `XPREM_ADMIN_*` só criam o primeiro administrador na primeira partida.
+
+1. Crie o usuário e o banco no Postgres compartilhado (uma vez):
+
+```bash
+set -a; . ./.env; set +a
+docker exec -i infra_postgres psql -U "$POSTGRES_ADMIN_USER" -d postgres <<SQL
+CREATE ROLE "$XPREM_DB_USER" LOGIN PASSWORD '$XPREM_DB_PASSWORD';
+CREATE DATABASE "$XPREM_DB_NAME" OWNER "$XPREM_DB_USER";
+SQL
+```
+
+2. `docker compose --env-file .env -f docker-compose.infra.yml up -d xprem` (as migrations rodam na partida) e abra `XPREM_BASE_URL/dashboard`.
+3. No painel crie o app e o canal `production`, copie o App ID, gere o token de API e baixe o certificado (`App info`). O certificado vai para o projeto do app (`updates/code-signing.crt`) e o App ID em `updates.requestHeaders` (`expo-app-id`); os dois ficam gravados no build.
+4. Publique com `eoas publish` (a mesma versão do servidor); a árvore do git precisa estar limpa.
+
+### Migrar do compose do marketplace
+
+Se o xprem já roda como `marketplace-updates` (`/opt/marketplace`), não crie outro banco: reaproveite o existente.
+
+1. No `.env` da infra copie os valores do `.env.prod` do marketplace: `JWT_SECRET`, `DB_KEYS_MASTER_KEY_B64`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` e o usuário, a senha e o banco do `DB_URL` para `XPREM_DB_USER`, `XPREM_DB_PASSWORD` e `XPREM_DB_NAME` (ex.: `marketplace_ota`). Use `XPREM_BASE_URL` igual ao `BASE_URL` atual.
+2. Pare o antigo, que usa a mesma porta: `docker compose -f docker-compose.prod.yml rm -sf marketplace-updates` (em `/opt/marketplace`).
+3. Suba o novo (`up -d xprem`). Os updates já publicados ficam no volume `marketplace_marketplace_updates_data`: copie o conteúdo para `./data/xprem` antes do passo 2 se houver algum publicado.
+4. Confira `curl -s -o /dev/null -w '%{http_code}' -H 'expo-app-id: <ID>' -H 'expo-protocol-version: 1' -H 'expo-platform: android' -H 'expo-runtime-version: x' -H 'expo-channel-name: production' $XPREM_BASE_URL/manifest` (deve dar `200`).
 
 ## Acesso ao S3 (SeaweedFS) com access key
 
